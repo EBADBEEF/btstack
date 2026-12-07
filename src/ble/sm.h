@@ -119,6 +119,14 @@ void sm_set_encryption_key_size_range(uint8_t min_size, uint8_t max_size);
 void sm_set_authentication_requirements(uint8_t auth_req);
 
 /**
+ * @brief Limits the keys this device distributes in LE pairing, e.g. no Identity
+ *        Resolving Key for a device that never uses a resolvable private address
+ * @param key_set OR combination of SM_KEYDIST_ flags; default: all (0xff)
+ * @note The keys the peer distributes are not affected
+ */
+void sm_set_local_key_distribution(uint8_t key_set);
+
+/**
  * @brief Sets the available IO Capabilities
  * @param IO_CAPABILITY_
  */

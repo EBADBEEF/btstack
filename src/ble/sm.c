@@ -202,6 +202,7 @@ static uint8_t sm_accepted_stk_generation_methods;
 static uint8_t sm_max_encryption_key_size;
 static uint8_t sm_min_encryption_key_size;
 static uint8_t sm_auth_req = 0;
+static uint8_t sm_local_key_distribution = 0xff;   // keys we send in LE pairing (SM_KEYDIST_*)
 static uint8_t sm_io_capabilities = IO_CAPABILITY_NO_INPUT_NO_OUTPUT;
 static uint32_t sm_fixed_passkey_in_display_role;
 static bool sm_reconstruct_ltk_without_le_device_db_entry;
@@ -1224,7 +1225,7 @@ static void sm_init_setup(sm_connection_t * sm_conn){
         (void)memcpy(setup->sm_m_address, sm_conn->sm_own_address, 6);
 
         uint8_t key_distribution_flags = sm_key_distribution_flags_for_auth_req();
-        sm_pairing_packet_set_initiator_key_distribution(setup->sm_m_preq, key_distribution_flags);
+        sm_pairing_packet_set_initiator_key_distribution(setup->sm_m_preq, key_distribution_flags & sm_local_key_distribution);
         sm_pairing_packet_set_responder_key_distribution(setup->sm_m_preq, key_distribution_flags);
     }
 
@@ -3111,7 +3112,7 @@ static void sm_run(void){
 #endif
                 // setup in response 
                 sm_pairing_packet_set_initiator_key_distribution(setup->sm_s_pres, sm_pairing_packet_get_initiator_key_distribution(setup->sm_m_preq) & key_distribution_flags);
-                sm_pairing_packet_set_responder_key_distribution(setup->sm_s_pres, sm_pairing_packet_get_responder_key_distribution(setup->sm_m_preq) & key_distribution_flags);
+                sm_pairing_packet_set_responder_key_distribution(setup->sm_s_pres, sm_pairing_packet_get_responder_key_distribution(setup->sm_m_preq) & key_distribution_flags & sm_local_key_distribution);
 
                 // update key distribution after ENC was dropped
                 sm_setup_key_distribution(sm_pairing_packet_get_responder_key_distribution(setup->sm_s_pres), sm_pairing_packet_get_initiator_key_distribution(setup->sm_s_pres));
@@ -5121,6 +5122,10 @@ void sm_set_encryption_key_size_range(uint8_t min_size, uint8_t max_size){
 	sm_max_encryption_key_size = max_size;
 }
 
+void sm_set_local_key_distribution(uint8_t key_set){
+    sm_local_key_distribution = key_set;
+}
+
 void sm_set_authentication_requirements(uint8_t auth_req){
 #ifndef ENABLE_LE_SECURE_CONNECTIONS
     if (auth_req & SM_AUTHREQ_SECURE_CONNECTION){
@@ -5233,6 +5238,7 @@ void sm_init(void){
     sm_max_encryption_key_size = 16;
     sm_min_encryption_key_size = 16;
     sm_auth_req = 0;
+    sm_local_key_distribution = 0xff;
 #ifdef ENABLE_LE_SECURE_CONNECTIONS
     sm_sc_only_mode = true;
     sm_auth_req |= SM_AUTHREQ_SECURE_CONNECTION;
